@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DompetSehat — Ringkasan Dompet Solana</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0b1220;color:#e8eef7;margin:0;padding:20px}
+.card{max-width:720px;margin:auto;background:#121c30;border-radius:16px;padding:20px}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid #2a3a5c;background:#0b1220;color:#fff;box-sizing:border-box}
+button{margin-top:10px;padding:12px 18px;border:0;border-radius:10px;background:#2fbf71;color:#04140a;font-weight:700}
+pre{white-space:pre-wrap;background:#0b1220;border:1px solid #2a3a5c;border-radius:10px;padding:12px}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #223254;text-align:left}
+.warn{color:#ffb454}.small{color:#9db2d4;font-size:.9em}
+</style></head><body><div class="card">
+<h1>🩺 DompetSehat</h1>
+<p>Tempel alamat dompet Solana → ringkasan bahasa sederhana: total nilai, yang naik/turun, PnL, dan tanda bahaya token tiruan. Data dari CoinGecko API.</p>
+<input id="addr" placeholder="Alamat dompet Solana (contoh: 7xKz...)" autocomplete="off">
+<button onclick="go()">Buat Ringkasan</button>
+<p class="small" id="mode"></p>
+<div id="out"></div>
+<h3>Cek token sebelum beli</h3>
+<input id="tok" placeholder="Alamat token Solana" autocomplete="off">
+<button onclick="tokGo()">Cek Token</button>
+<div id="tokout"></div>
+</div>
+<script>
+async function go(){
+  const a=document.getElementById('addr').value.trim();
+  const out=document.getElementById('out'); out.innerHTML='Memuat…';
+  const r=await fetch('/api/wallet/'+a); const w=await r.json();
+  if(w.error){out.innerHTML='<p class="warn">'+w.error+'</p>';return;}
+  document.getElementById('mode').textContent=w.demo?'Mode demo (data contoh) — sambungkan kunci Analyst CoinGecko untuk data live.':'Data live CoinGecko.';
+  let rows=w.holdings.map(h=>'<tr><td>'+h.symbol+'</td><td>'+(h.value_usd==null?'<span class="warn">tidak ternilai ⚠️</span>':'$'+h.value_usd.toLocaleString())+'</td><td>'+(h.change_24h==null?'—':h.change_24h.toFixed(1)+'%')+'</td></tr>').join('');
+  out.innerHTML='<h3>Total ±$'+w.total_usd.toLocaleString()+'</h3><table><tr><th>Token</th><th>Nilai</th><th>24 jam</th></tr>'+rows+'</table><h3>Ringkasan siap dibagikan</h3><pre>'+w.digest+'</pre>';
+}
+async function tokGo(){
+  const a=document.getElementById('tok').value.trim();
+  const out=document.getElementById('tokout'); out.innerHTML='Memuat…';
+  const r=await fetch('/api/token/'+a); const t=await r.json();
+  if(t.error){out.innerHTML='<p class="warn">'+t.error+'</p>';return;}
+  out.innerHTML='<pre>'+t.name+' ('+t.symbol+')\nGT Score: '+t.gt_score+'\nMint authority: '+(t.mint_authority||'tidak ada')+'\nFreeze authority: '+(t.freeze_authority||'tidak ada')+'\nHolder: '+(t.holders||'—')+'\n\n'+t.verdict+'</pre>';
+}
+</script></body></html>
